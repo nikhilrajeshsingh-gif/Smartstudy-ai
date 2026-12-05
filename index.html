@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f7f8fc" />
+  <meta name="description" content="A calm, AI-powered study space for notes, flashcards, quizzes and focus." />
+  <title>Smart Study Assistant — your study space</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#dashboard" aria-label="Smart Study Assistant home"><span class="brand-mark">S</span><span>SmartStudy</span></a>
+      <div class="workspace-label">YOUR WORKSPACE</div>
+      <nav id="nav" aria-label="Main navigation">
+        <button class="nav-item active" data-page="dashboard"><span>⌂</span> Overview</button>
+        <button class="nav-item" data-page="materials"><span>▤</span> Study material</button>
+        <button class="nav-item" data-page="notes"><span>✧</span> AI notes</button>
+        <button class="nav-item" data-page="cards"><span>▱</span> Flashcards</button>
+        <button class="nav-item" data-page="quiz"><span>◉</span> Practice quiz</button>
+        <button class="nav-item" data-page="chat"><span>✳</span> Study chat</button>
+        <button class="nav-item" data-page="teach"><span>↗</span> Teach it back</button>
+        <button class="nav-item" data-page="planner"><span>▦</span> Exam planner</button>
+        <button class="nav-item" data-page="video"><span>▷</span> Video study notes</button>
+        <button class="nav-item" data-page="focus"><span>◷</span> Focus timer</button>
+        <button class="nav-item" data-page="history"><span>↻</span> Study history</button>
+      </nav>
+      <div class="sidebar-bottom"><div class="mini-avatar">✦</div><div><strong>Your study space</strong><small>Saved on this device</small></div></div>
+    </aside>
+    <main class="main-area">
+      <header class="topbar"><div class="crumb"><span>Workspace</span><b>/</b><strong id="crumb-title">Overview</strong></div><div class="top-actions"><span class="save-status" id="save-status">● Saved locally</span><button class="icon-button" id="theme-toggle" aria-label="Toggle theme">◐</button><button class="avatar-button" title="Your profile">S</button></div></header>
+      <section class="content" id="view" aria-live="polite"></section>
+      <footer class="footnote">A little progress, every day. <span>Your notes stay in this browser.</span></footer>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

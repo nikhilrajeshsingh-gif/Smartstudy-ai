@@ -1,9 +1,12 @@
 .env
-.streamlit/secrets.toml
+.env.*
+!.env.example
 study.db
 users.json
-__pycache__/
-*.py[cod]
+*.sqlite
+*.sqlite3
 .venv/
-.venv-*/
 venv/
+node_modules/
+.vercel/
+.DS_Store
