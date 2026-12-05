@@ -23,12 +23,6 @@ def init_db():
         username TEXT PRIMARY KEY,
         salt TEXT NOT NULL,
         hash TEXT NOT NULL)""")
-    columns = {row[1] for row in run("PRAGMA table_info(users)")}
-    if "display_name" not in columns:
-        run("ALTER TABLE users ADD COLUMN display_name TEXT NOT NULL DEFAULT ''")
-    if "profile_photo" not in columns:
-        run("ALTER TABLE users ADD COLUMN profile_photo BLOB")
-
     run("""CREATE TABLE IF NOT EXISTS materials (
         username TEXT PRIMARY KEY,
         file_name TEXT,
@@ -44,7 +38,7 @@ def init_db():
     old_file = FOLDER / "users.json"
     if old_file.exists():
         for name, record in json.loads(old_file.read_text("utf-8")).items():
-            run("INSERT OR IGNORE INTO users (username, salt, hash) VALUES (?, ?, ?)",
+            run("INSERT OR IGNORE INTO users VALUES (?, ?, ?)",
                 (name, record["salt"], record["hash"]))
 
 
@@ -64,7 +58,7 @@ def create_user(username, password):
 
     salt = os.urandom(16).hex()
     try:
-        run("INSERT INTO users (username, salt, hash) VALUES (?, ?, ?)",
+        run("INSERT INTO users VALUES (?, ?, ?)",
             (username, salt, hash_password(password, salt)))
     except sqlite3.IntegrityError:
         return "This username already exists."
@@ -99,22 +93,3 @@ def save_quiz(username, score, total):
 def quiz_history(username):
     return run("""SELECT taken_at, score, total FROM quiz_results
                   WHERE username = ? ORDER BY id DESC""", (username,))
-
-
-def get_profile(username):
-    """Return the saved display name and optional image bytes."""
-    rows = run("SELECT display_name, profile_photo FROM users WHERE username = ?",
-               (username,))
-    if not rows:
-        return username.title(), None
-    return rows[0][0] or username.title(), rows[0][1]
-
-
-def update_profile(username, display_name, profile_photo=None):
-    """Save profile text and, when supplied, a normalized avatar image."""
-    if profile_photo is None:
-        run("UPDATE users SET display_name = ? WHERE username = ?",
-            (display_name.strip()[:40], username))
-    else:
-        run("UPDATE users SET display_name = ?, profile_photo = ? WHERE username = ?",
-            (display_name.strip()[:40], sqlite3.Binary(profile_photo), username))

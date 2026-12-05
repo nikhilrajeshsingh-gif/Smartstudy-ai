@@ -4,7 +4,6 @@ import time
 from urllib.parse import urlparse, parse_qs
 from datetime import date, timedelta
 import html
-import io
 import random
 from pathlib import Path
 
@@ -13,7 +12,6 @@ from google import genai
 from google.genai import types
 from dotenv import load_dotenv
 from pypdf import PdfReader
-from PIL import Image, ImageOps
 
 import database as db
 
@@ -26,11 +24,6 @@ env_path = Path(__file__).resolve().parent / ".env"
 load_dotenv(dotenv_path=env_path)
 
 api_key = os.getenv("GEMINI_API_KEY", "").strip()
-try:
-    # Streamlit Community Cloud stores secrets in st.secrets; local runs use .env.
-    api_key = str(st.secrets.get("GEMINI_API_KEY", api_key)).strip()
-except Exception:
-    pass
 
 if api_key:
     client = genai.Client(api_key=api_key)
@@ -64,8 +57,6 @@ defaults = {
     "last_quiz_score": None,
     "chat_history": [],
     "user": None,
-    "display_name": "",
-    "profile_photo": None,
     "quiz_id": 0,
     "timer_end": None,
     "focus_sessions": 0,
@@ -327,143 +318,6 @@ h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; }
 
 st.markdown(APP_CSS, unsafe_allow_html=True)
 
-# Study-studio visual system: warm paper, deep evergreen, and brass accents.
-st.markdown("""
-<style>
-:root { color-scheme: light; }
-[data-testid="stAppViewContainer"] {
-  background: radial-gradient(ellipse at 88% 4%, rgba(202,166,103,.13), transparent 29%),
-              radial-gradient(ellipse at 8% 94%, rgba(42,104,89,.08), transparent 32%), #f3f0e8;
-}
-[data-testid="stMainBlockContainer"] { max-width: 1260px; padding-top: 2rem; }
-[data-testid="stHeader"] { background: rgba(243,240,232,.82); }
-[data-testid="stSidebar"] {
-  background: linear-gradient(165deg, #102e2a 0%, #173c36 55%, #204c43 100%);
-  border-right: 1px solid rgba(255,255,255,.1);
-}
-[data-testid="stSidebar"] h1, [data-testid="stSidebar"] p,
-[data-testid="stSidebar"] label { color: #f4f0e6; }
-[data-testid="stSidebar"] [role="radiogroup"] label {
-  width: 100%; padding: .72rem .9rem; margin-bottom: 5px; border-radius: 12px;
-  border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.035);
-  transition: background .18s ease, border-color .18s ease;
-}
-[data-testid="stSidebar"] [role="radiogroup"] label:hover {
-  background: rgba(255,255,255,.11); border-color: rgba(210,176,111,.5);
-}
-[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {
-  background: linear-gradient(100deg, rgba(203,165,100,.28), rgba(255,255,255,.08));
-  border-color: #cba564;
-}
-[data-testid="stForm"], [data-testid="stExpander"], [data-testid="stMetric"],
-[data-testid="stChatMessage"] {
-  background: #fffdf8; border: 1px solid #e4dfd2; border-radius: 18px;
-  box-shadow: 0 8px 24px rgba(28,49,43,.055);
-}
-[data-testid="stMetric"] { padding: 18px 20px; border-top: 3px solid #cba564; }
-[data-testid="stMain"] .stButton button, [data-testid="stMain"] .stDownloadButton button {
-  min-height: 2.65rem; font-weight: 650; border: 1px solid #174b40; border-radius: 12px;
-  color: #fffdf7; background: #174b40; transition: background .18s, transform .18s;
-}
-[data-testid="stMain"] .stButton button:hover, [data-testid="stMain"] .stDownloadButton button:hover {
-  color: #fffdf7; background: #236455; border-color: #236455; transform: translateY(-1px);
-}
-[data-testid="stMain"] input, [data-testid="stMain"] textarea,
-[data-testid="stMain"] [data-baseweb="select"] > div {
-  border-radius: 11px; background: #fffdf8;
-}
-[data-testid="stFileUploader"] { padding: 8px; border: 1px dashed #b5bbaa; border-radius: 16px; background: #fbfaf5; }
-.panel {
-  background: linear-gradient(135deg, #143b34 0%, #1c5146 65%, #2d6657 100%) !important;
-  border: 1px solid rgba(210,176,111,.42); border-radius: 26px;
-  box-shadow: 0 22px 50px rgba(20,59,52,.18) !important;
-  animation: none !important;
-}
-.panel::after { background: rgba(203,165,100,.13); animation: none; }
-.panel h1, .panel h3 { letter-spacing: -.025em; }
-.hero { min-height: 205px; }
-.ring div { background: #17473e; }
-.stats .stat {
-  color: #183a33; background: #fffdf8 !important; border: 1px solid #e4dfd2;
-  border-top: 3px solid #cba564; border-radius: 17px; box-shadow: none;
-}
-.stats .stat b { color: #183a33; }
-.card {
-  min-height: 150px; border: 1px solid #e4dfd2; border-top: 3px solid #cba564;
-  border-radius: 17px; background: #fffdf8; color: #183a33;
-  box-shadow: 0 7px 18px rgba(28,49,43,.045); animation: none;
-  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
-}
-.card:hover { transform: translateY(-3px); border-color: #cba564; box-shadow: 0 12px 24px rgba(28,49,43,.09); }
-.card span { animation: none; }
-.page-head {
-  background: linear-gradient(110deg, #163c35, #286153) !important;
-  border: 1px solid rgba(203,165,100,.38); border-radius: 20px;
-  box-shadow: 0 12px 28px rgba(20,59,52,.12); animation: none;
-}
-.page-head span { animation: none; }
-.profile-kicker { color:#a47e43; text-transform:uppercase; letter-spacing:.16em; font-size:.75rem; font-weight:700; }
-.profile-card { padding:24px; border-radius:20px; background:#fffdf8; border:1px solid #e4dfd2; }
-.avatar-empty {
-  width:148px; height:148px; border-radius:50%; display:grid; place-items:center;
-  color:#f7f1e5; background:linear-gradient(145deg,#174b40,#c29b5d);
-  border:5px solid #fffdf8; box-shadow:0 8px 24px rgba(20,59,52,.18);
-  font:600 52px Georgia,serif; margin:6px auto 18px;
-}
-[data-testid="stMain"] { color: #263d36; }
-[data-testid="stMain"] h1, [data-testid="stMain"] h2, [data-testid="stMain"] h3 {
-  color: #193b34 !important;
-}
-[data-testid="stMain"] .panel h1, [data-testid="stMain"] .panel h2,
-[data-testid="stMain"] .panel h3 { color: #fffdf7 !important; }
-[data-testid="stMain"] label, [data-testid="stMain"] [data-testid="stWidgetLabel"] p,
-[data-testid="stMain"] .stCaptionContainer p { color: #455b52 !important; }
-[data-testid="stMain"] input, [data-testid="stMain"] textarea { color: #203b34; }
-[data-testid="stMain"] input:focus, [data-testid="stMain"] textarea:focus {
-  border-color: #bd9657; box-shadow: 0 0 0 1px #bd9657;
-}
-[data-testid="stMain"] .stButton button,
-[data-testid="stMain"] [data-testid="stFormSubmitButton"] button {
-  color: #fffdf7 !important; background: #174b40 !important; border-color: #174b40 !important;
-}
-[data-testid="stMain"] .stButton button p,
-[data-testid="stMain"] [data-testid="stFormSubmitButton"] button p { color: #fffdf7 !important; }
-/* High-contrast black typography across the study workspace. */
-[data-testid="stMain"] { color: #000000 !important; }
-[data-testid="stMain"] h1, [data-testid="stMain"] h2, [data-testid="stMain"] h3,
-[data-testid="stMain"] p, [data-testid="stMain"] li,
-[data-testid="stMain"] [data-testid="stMarkdownContainer"],
-[data-testid="stMain"] [data-testid="stWidgetLabel"],
-[data-testid="stMain"] [data-testid="stWidgetLabel"] p,
-[data-testid="stMain"] label, [data-testid="stMain"] [role="tab"],
-[data-testid="stMain"] input, [data-testid="stMain"] textarea,
-[data-testid="stMain"] [data-baseweb="select"] * {
-  color: #000000 !important;
-}
-[data-testid="stMain"] .panel h1, [data-testid="stMain"] .panel h2,
-[data-testid="stMain"] .panel h3, [data-testid="stMain"] .panel p,
-[data-testid="stMain"] .panel li, [data-testid="stMain"] .page-head h2,
-[data-testid="stMain"] .page-head p,
-[data-testid="stMain"] .stButton button,
-[data-testid="stMain"] .stButton button p,
-[data-testid="stMain"] [data-testid="stFormSubmitButton"] button,
-[data-testid="stMain"] [data-testid="stFormSubmitButton"] button p {
-  color: #fffdf7 !important;
-}
-[data-testid="stMain"] .profile-kicker { color: #000000 !important; }
-[data-testid="stMain"] .stat, [data-testid="stMain"] .stat b,
-[data-testid="stMain"] .card { color: #000000 !important; }
-
-@media (max-width: 760px) {
-  [data-testid="stMainBlockContainer"] { padding: 1rem .8rem 2rem; }
-  .hero { padding: 26px 22px; }
-  .page-head { padding: 18px; gap: 14px; }
-  .page-head span { font-size: 40px; }
-}
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
-</style>
-""", unsafe_allow_html=True)
-
 
 def login_page():
     brand, form_side = st.columns([1.1, 1], gap="large")
@@ -493,8 +347,6 @@ def login_page():
                         user = username.strip().lower()
                         file_name, saved = db.load_material(user)
                         st.session_state.user = user
-                        st.session_state.display_name, st.session_state.profile_photo = db.get_profile(user)
-                        st.session_state.profile_display_name = st.session_state.display_name
                         st.session_state.file_name = file_name
                         st.session_state.study_content = saved
                         st.session_state.saved_content = saved
@@ -666,11 +518,8 @@ def youtube_url(link):
 # =====================================
 
 st.sidebar.title("📚 Smart Study")
-st.sidebar.caption("YOUR PERSONAL STUDY STUDIO")
-if st.session_state.profile_photo:
-    st.sidebar.image(st.session_state.profile_photo, width=92)
-st.sidebar.write(f"**{st.session_state.display_name or st.session_state.user.title()}**")
-st.sidebar.caption("Keep learning, one session at a time.")
+st.sidebar.write("Your AI Learning Partner")
+st.sidebar.write(f"Signed in as: {st.session_state.user}")
 
 PAGES = {
     "Dashboard": ("🏠", "#6d28d9", "#db2777", ""),
@@ -687,7 +536,6 @@ PAGES = {
 PAGES["My History"] = (
     "🗄️", "#334155", "#4f46e5", "Your data saved in the database."
 )
-PAGES["My Profile"] = ("\U0001F464", "#4f46e5", "#0891b2", "Manage your profile.")
 
 menu = st.sidebar.radio(
     "Navigation",
@@ -702,8 +550,7 @@ menu = st.sidebar.radio(
         "Teach Me Back",
         "Focus Timer",
         "Exam Planner",
-        "My History",
-        "My Profile"
+        "My History"
     ],
     key="menu",
     format_func=lambda page: f"{PAGES[page][0]}  {page}"
@@ -747,7 +594,7 @@ if menu != "Dashboard":
 if menu == "Dashboard":
 
     # Escape the username because it goes inside HTML
-    name = html.escape(st.session_state.display_name or st.session_state.user.title())
+    name = html.escape(st.session_state.user.title())
 
     steps = {
         "Upload material": bool(content.strip()),
@@ -1458,77 +1305,6 @@ elif menu == "Video Link":
                 st.session_state.chat_history = []
 
                 st.success("Saved! Now open Flashcards, MCQ Quiz or AI Chatbot.")
-
-
-# =====================================
-# MY PROFILE
-# =====================================
-
-elif menu == "My Profile":
-
-    st.markdown('<div class="profile-kicker">STUDY STUDIO / ACCOUNT</div>', unsafe_allow_html=True)
-    st.title("Your profile")
-    st.caption("Make this study space feel like yours.")
-    photo_col, form_col = st.columns([1, 1.7], gap="large")
-
-    with photo_col:
-        st.markdown('<div class="profile-card">', unsafe_allow_html=True)
-        if st.session_state.profile_photo:
-            st.image(st.session_state.profile_photo, width=180)
-        else:
-            initial = html.escape((st.session_state.display_name or st.session_state.user)[:1].upper())
-            st.markdown(f'<div class="avatar-empty">{initial}</div>', unsafe_allow_html=True)
-        st.markdown('</div>', unsafe_allow_html=True)
-
-    with form_col:
-        st.markdown('<div class="profile-card">', unsafe_allow_html=True)
-        st.text_input("Username", value=st.session_state.user, disabled=True)
-        photo_file = st.file_uploader(
-            "Profile photo", type=["png", "jpg", "jpeg", "webp"],
-            help="Choose a square or portrait image up to 2 MB. It is resized and saved in this app's local database."
-        )
-        photo_bytes = None
-        photo_error = None
-        if photo_file is not None:
-            raw_photo = photo_file.getvalue()
-            if len(raw_photo) > 2 * 1024 * 1024:
-                photo_error = "Photo must be 2 MB or smaller."
-            else:
-                try:
-                    avatar = ImageOps.fit(
-                        Image.open(io.BytesIO(raw_photo)).convert("RGB"),
-                        (384, 384), method=Image.Resampling.LANCZOS
-                    )
-                    photo_buffer = io.BytesIO()
-                    avatar.save(photo_buffer, format="JPEG", quality=86, optimize=True)
-                    photo_bytes = photo_buffer.getvalue()
-                    st.image(photo_bytes, caption="Photo preview", width=150)
-                except Exception:
-                    photo_error = "That image could not be opened. Try a JPG or PNG photo."
-
-        with st.form("profile_form"):
-            display_name = st.text_input(
-                "Display name", max_chars=40, key="profile_display_name",
-                help="This name appears on your dashboard and in the sidebar."
-            )
-            saved = st.form_submit_button("Save profile", type="primary")
-
-        if saved:
-            display_name = display_name.strip()
-            if photo_error:
-                st.error(photo_error)
-            elif not display_name:
-                st.error("Please enter a display name.")
-            else:
-                db.update_profile(st.session_state.user, display_name, photo_bytes)
-                st.session_state.display_name = display_name
-                if photo_bytes is not None:
-                    st.session_state.profile_photo = photo_bytes
-                st.success("Profile saved to your local database.")
-                st.rerun()
-        if photo_error:
-            st.warning(photo_error)
-        st.markdown('</div>', unsafe_allow_html=True)
 
 
 # =====================================
